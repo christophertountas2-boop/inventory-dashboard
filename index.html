@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ABC Logistics Inventory Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+font-family: Arial;
+background:#f4f6f9;
+margin:0;
+padding:0;
+}
+
+nav{
+background:#2c3e50;
+padding:15px;
+}
+
+nav a{
+color:white;
+margin-right:20px;
+text-decoration:none;
+font-weight:bold;
+}
+
+.container{
+width:80%;
+margin:auto;
+margin-top:30px;
+}
+
+input{
+padding:8px;
+margin-right:10px;
+}
+
+button{
+padding:8px 15px;
+cursor:pointer;
+}
+
+table{
+width:100%;
+margin-top:20px;
+border-collapse:collapse;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:10px;
+text-align:center;
+}
+
+#error{
+color:red;
+margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+<a href="index.html">Dashboard</a>
+<a href="about.html">Developer Profile</a>
+</nav>
+
+<div class="container">
+
+<h2>Inventory Command Center</h2>
+
+<input id="itemName" placeholder="Item Name">
+<input id="quantity" type="number" placeholder="Quantity">
+
+<button onclick="addItem()">Add Item</button>
+<button onclick="clearAll()">Clear All</button>
+<button onclick="toggleChart()">Toggle Chart</button>
+
+<div id="error"></div>
+
+<table id="inventoryTable">
+<thead>
+<tr>
+<th>Item</th>
+<th>Quantity</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<canvas id="inventoryChart"></canvas>
+
+</div>
+
+<script>
+
+let inventory = JSON.parse(localStorage.getItem("inventory")) || {};
+let chartType = "bar";
+let chart;
+
+function saveData(){
+localStorage.setItem("inventory",JSON.stringify(inventory));
+}
+
+function addItem(){
+
+let name=document.getElementById("itemName").value.trim();
+let qty=parseInt(document.getElementById("quantity").value);
+let error=document.getElementById("error");
+
+error.innerText="";
+
+if(name===""){
+error.innerText="Item name required";
+return;
+}
+
+if(isNaN(qty)||qty<=0){
+error.innerText="Quantity must be a positive number";
+return;
+}
+
+if(inventory[name]){
+error.innerText="Item already exists";
+return;
+}
+
+inventory[name]=qty;
+
+saveData();
+renderTable();
+renderChart();
+
+document.getElementById("itemName").value="";
+document.getElementById("quantity").value="";
+}
+
+function renderTable(){
+
+let tbody=document.querySelector("#inventoryTable tbody");
+tbody.innerHTML="";
+
+for(let item in inventory){
+
+let row=`
+<tr>
+<td>${item}</td>
+<td>${inventory[item]}</td>
+</tr>
+`;
+
+tbody.innerHTML+=row;
+
+}
+
+}
+
+function renderChart(){
+
+let labels=Object.keys(inventory);
+let data=Object.values(inventory);
+
+let colors=data.map(q=> q<10 ? "red" : "blue");
+
+if(chart) chart.destroy();
+
+chart=new Chart(
+document.getElementById("inventoryChart"),
+{
+type:chartType,
+data:{
+labels:labels,
+datasets:[{
+label:"Inventory Quantity",
+data:data,
+backgroundColor:colors
+}]
+}
+}
+);
+
+}
+
+function toggleChart(){
+
+chartType=chartType==="bar"?"pie":"bar";
+renderChart();
+
+}
+
+function clearAll(){
+
+inventory={};
+saveData();
+renderTable();
+renderChart();
+
+}
+
+renderTable();
+renderChart();
+
+</script>
+
+</body>
+</html>
